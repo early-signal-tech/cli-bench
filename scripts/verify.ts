@@ -21,6 +21,16 @@ const sh = (cmd: string, cwd: string) => new Promise<{ code: number; out: string
   p.on('close', (code) => done({ code: code ?? 124, out }));
 });
 
+// Iceberg metadata holds absolute paths, so the table is made in place instead of kept in fixtures/.
+// It has two snapshots: four rows, then three after a delete.
+async function makeWarehouse(dir: string) {
+  const made = await sh(`iceblood --folder warehouse "CREATE TABLE orders AS SELECT * FROM 'sales.csv'; DELETE FROM orders WHERE id = 1"`, dir);
+  const first = await sh(`iceblood --folder warehouse "SELECT snapshot_id FROM iceberg_snapshots('orders') WHERE sequence_number = 1" 2>/dev/null`, dir);
+  const id = first.out.match(/^\d+$/m)?.[0];
+  if (made.code !== 0 || !id) throw new Error(`could not create the Iceberg table:\n${made.out}${first.out}`);
+  return id;
+}
+
 const ids = (Object.keys(cliById) as CliId[]).filter((id) => cliById[id].checkedBy === 'run' && (!only.length || only.includes(id)));
 const available = new Set<CliId>();
 for (const id of ids) {
@@ -35,13 +45,23 @@ const jobs = allFeatures.flatMap((f) => ids.filter((id) => available.has(id)).fl
   return cmd ? [{ f, id, c, cmd }] : [];
 }));
 
+const canIceberg = (await sh('command -v iceblood', '/')).code === 0;
+const needsWarehouse = (cmd: string) => cmd.includes('warehouse/orders') || cmd.includes('--folder warehouse');
 let failed = 0;
+let skipped = 0;
 const queue = [...jobs];
 await Promise.all(Array.from({ length: 6 }, async () => {
   for (let job = queue.shift(); job; job = queue.shift()) {
-    const { f, id, c, cmd } = job;
+    const { f, id, c } = job;
+    let { cmd } = job;
+    if (needsWarehouse(cmd) && !canIceberg) {
+      skipped++;
+      console.log(`skip  ${id} / ${f.id} needs iceblood to create its Iceberg table`);
+      continue;
+    }
     const dir = await mkdtemp(join(tmpdir(), 'cli-bench-'));
     await cp(fixtures, dir, { recursive: true });
+    if (needsWarehouse(cmd)) cmd = cmd.replace('SNAPSHOT_ID', await makeWarehouse(dir));
     const { code, out } = await sh(cmd, dir);
     await rm(dir, { recursive: true });
     const matches = !c.expect || new RegExp(c.expect, 'm').test(out);
@@ -52,5 +72,5 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     }
   }
 }));
-console.log(`${jobs.length - failed} of ${jobs.length} checks passed`);
+console.log(`${jobs.length - failed - skipped} of ${jobs.length} checks passed${skipped ? `, ${skipped} skipped` : ''}`);
 process.exit(failed ? 1 : 0);

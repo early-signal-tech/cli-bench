@@ -2,7 +2,7 @@
 // A command in large type. The shell wrapper is muted so the part that differs stands out.
 // Spans only: the text content must stay identical to `cmd`, because Copy reads it.
 const { cmd } = Astro.props as { cmd: string };
-const m = cmd.match(/^(.*?(?:-c|--sql|query) ")(.*)("[^"]*)$/s);
+const m = cmd.match(/^(.*?(?:-c|--sql|query|^iceblood|--folder \S+|--mode \w+|--memory \d+|--init \S+|--safe-mode) ")(.*)("[^"]*)$/s);
 const [pre, body, post] = m ? m.slice(1) : ['', cmd, ''];
 const statements = m ? body.split(/(?<=; )/) : [body];
 ---

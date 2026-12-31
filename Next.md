@@ -1,6 +1,6 @@
 # Data CLIs to add next
 
-Already on the site: DuckDB, Polars, DataFusion, Vortex, MotherDuck, Estuary.
+Already on the site: DuckDB, Polars, DataFusion, Iceblood, Vortex, MotherDuck, Estuary.
 
 None of the tools below have been tested yet. Roughly in the order I would add them.
 

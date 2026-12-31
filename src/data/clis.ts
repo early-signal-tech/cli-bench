@@ -1,4 +1,4 @@
-export type CliId = 'duckdb' | 'polars' | 'datafusion' | 'vortex' | 'flowctl' | 'motherduck';
+export type CliId = 'duckdb' | 'polars' | 'datafusion' | 'iceblood' | 'vortex' | 'flowctl' | 'motherduck';
 export type Kind = 'Query engine' | 'File format tool' | 'Platform CLI';
 
 export interface Cli {
@@ -50,6 +50,18 @@ export const clis: Cli[] = [
       { label: 'Cargo', cmd: 'cargo install datafusion-cli' },
     ],
     docs: 'https://datafusion.apache.org/user-guide/cli/index.html',
+  },
+  {
+    id: 'iceblood', name: 'Iceblood', command: 'iceblood', version: '0.4.2', checkedBy: 'run',
+    kind: 'Query engine', industry: 'Data', hue: '#9b1c2e',
+    blurb: 'A SQL engine for Apache Iceberg tables that also reads Parquet, CSV and JSON files. Its SQL follows DuckDB closely.',
+    goodFor: 'Creating, changing and querying Iceberg tables, with or without a catalog. The same binary can run as a server or an MCP server.',
+    watchOut: 'Its docs call it early-stage and say to test it on data you can afford to lose. In 0.4.2, a CSV from a web server that compresses its responses comes back empty with no error.',
+    install: [
+      { label: 'Homebrew', cmd: 'brew install nicosuave/tap/iceblood' },
+      { label: 'uv, without installing', cmd: 'uvx iceblood' },
+    ],
+    docs: 'https://iceblood.org/docs/',
   },
   {
     id: 'vortex', name: 'Vortex', command: 'vx', version: '0.99.0', checkedBy: 'run',
