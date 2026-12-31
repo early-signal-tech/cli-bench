@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import { pairs } from '../../data/clis';
+const sameKind = pairs.filter(([a, b]) => a.kind === b.kind);
+const mixed = pairs.filter(([a, b]) => a.kind !== b.kind);
+---
+<Base title="Head to head: CLI Bench" description="Compare any two data CLIs side by side.">
+  <h1>Head to head</h1>
+  {[['Same kind of tool', sameKind], ['Different kinds of tool', mixed]].map(([title, list]) => (
+    <section>
+      <h2>{title as string}</h2>
+      <ul>
+        {(list as typeof pairs).map(([a, b]) => (
+          <li><a href={`/compare/${a.id}-vs-${b.id}`}><span class="dot" style={`--hue:${a.hue}`}></span>{a.name} vs <span class="dot" style={`--hue:${b.hue}`}></span>{b.name}</a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+<style>
+  section { margin-top: 2.5rem; }
+  ul { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.5rem; }
+  a { display: flex; align-items: center; gap: 0.45rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.4rem; color: inherit; text-decoration: none; }
+  a:hover { border-color: var(--ink); }
+</style>

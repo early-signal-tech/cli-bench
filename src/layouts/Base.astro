@@ -1,0 +1,39 @@
+---
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/commit-mono/400.css';
+import '../styles/global.css';
+import { checkedOn } from '../data/clis';
+const { title, description } = Astro.props as { title: string; description: string };
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site wrap">
+      <a class="brand" href="/">CLI Bench</a>
+      <a href="/">Feature table</a>
+      <a href="/phrasebook">Phrasebook</a>
+      <a href="/compare">Head to head</a>
+      <a href="/cli">All CLIs</a>
+    </header>
+    <main class="wrap"><slot /></main>
+    <footer><p class="wrap small muted">Last checked {checkedOn}. “Tested” means the command was run on the version shown, on macOS. “From docs” means it was read in the tool’s documentation or source and not run.</p></footer>
+    <script>
+      document.addEventListener('click', async (e) => {
+        const b = (e.target as Element).closest<HTMLButtonElement>('[data-copy]');
+        if (!b) return;
+        try {
+          await navigator.clipboard.writeText(b.parentElement!.querySelector('code')!.textContent!);
+          b.textContent = 'Copied';
+        } catch { b.textContent = 'Failed'; }
+        setTimeout(() => (b.textContent = 'Copy'), 1500);
+      });
+    </script>
+  </body>
+</html>

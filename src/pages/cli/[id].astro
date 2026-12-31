@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import Code from '../../components/Code.astro';
+import HowTo from '../../components/HowTo.astro';
+import { clis, pairs, type Cli } from '../../data/clis';
+import { useCases, cellFor } from '../../data/features';
+
+export function getStaticPaths() {
+  return clis.map((cli) => ({ params: { id: cli.id }, props: { cli } }));
+}
+const { cli } = Astro.props as { cli: Cli };
+const groups = useCases
+  .map((u) => ({ u, features: u.features.filter((f) => ['yes', 'partial'].includes(cellFor(f, cli.id).s)) }))
+  .filter((g) => g.features.length);
+const rivals = pairs.filter((p) => p.includes(cli));
+---
+<Base title={`${cli.name} CLI: commands and features`} description={cli.blurb}>
+  <div class="intro">
+    <h1>{cli.name} <code class="muted">{cli.command}</code></h1>
+    <p>{cli.blurb}</p>
+    <p class="muted"><strong>Good for:</strong> {cli.goodFor}</p>
+    <p class="muted"><strong>Watch out:</strong> {cli.watchOut}</p>
+    <p><a href={cli.docs}>{cli.name} documentation</a>{!cli.install.length && ' (see here for how to install it)'}</p>
+    {cli.install.map((i) => <div><p class="small muted">Install: {i.label}</p><Code cmd={i.cmd} /></div>)}
+  </div>
+  <p class="versus">Compare with {rivals.map((p) => { const other = p.find((c) => c !== cli)!; return <a href={`/compare/${p[0].id}-vs-${p[1].id}`}>{other.name}</a>; })}</p>
+  {groups.map(({ u, features }) => (
+    <section>
+      <h2>{u.title}</h2>
+      <div class="grid">{features.map((f) => <div><h3><a href={`/#${f.id}`}>{f.title}</a></h3><HowTo cli={cli} cell={cellFor(f, cli.id)} /></div>)}</div>
+    </section>
+  ))}
+</Base>
+<style>
+  h1 code { font-size: 0.5em; font-weight: 400; letter-spacing: 0; }
+  .versus { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 2rem; padding-block: 0.75rem; border-block: 1px solid var(--line); }
+  section { margin-top: 2.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 2rem 1.5rem; margin-top: 1rem; }
+  h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+  h3 a { color: inherit; }
+</style>

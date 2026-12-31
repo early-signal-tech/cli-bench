@@ -1,0 +1,17 @@
+---
+// A command in large type. The shell wrapper is muted so the part that differs stands out.
+// Spans only: the text content must stay identical to `cmd`, because Copy reads it.
+const { cmd } = Astro.props as { cmd: string };
+const m = cmd.match(/^(.*?(?:-c|--sql|query) ")(.*)("[^"]*)$/s);
+const [pre, body, post] = m ? m.slice(1) : ['', cmd, ''];
+const statements = m ? body.split(/(?<=; )/) : [body];
+---
+<div class="code phrase"><pre><code>{pre && <span class="shell">{pre}</span>}{statements.map((s) => <span class:list={{ stmt: m }}>{s}</span>)}{post && <span class="shell">{post}</span>}</code></pre><button type="button" data-copy>Copy</button></div>
+<style>
+  .phrase pre { padding: 1.25rem; font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem); line-height: 1.6; }
+  .phrase button { top: 0.6rem; right: 0.6rem; }
+  .shell { color: var(--muted); }
+  .shell:first-child, .stmt:not(:nth-last-child(2)) { display: block; }
+  /* Keeps the first line clear of the Copy button. */
+  .phrase pre::before { content: ''; float: right; width: 3.5rem; height: 1.5em; }
+</style>

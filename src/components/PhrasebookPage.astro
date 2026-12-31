@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Mark from './Mark.astro';
+import Phrase from './Phrase.astro';
+import { clis } from '../data/clis';
+import { allFeatures, cellFor, useCases } from '../data/features';
+
+const { index } = Astro.props as { index: number };
+const f = allFeatures[index];
+const prev = allFeatures[index - 1];
+const next = allFeatures[index + 1];
+const cells = clis.map((cli) => ({ cli, cell: cellFor(f, cli.id) }));
+const can = cells.filter(({ cell }) => cell.cmd && cell.s !== 'no');
+const cannot = cells.filter((c) => !can.includes(c));
+const names = can.map(({ cli }) => cli.name).join(', ');
+---
+<Base title={`${f.title}: data CLI phrasebook`} description={`The command for “${f.title}” in ${names}.`}>
+  <div class="layout">
+    <nav aria-label="Tasks">
+      <label class="pick">Task
+        <select class="field" id="pick">
+          {useCases.map((u) => <optgroup label={u.title}>{u.features.map((t) => <option value={`/phrasebook/${t.id}`} selected={t.id === f.id}>{t.title}</option>)}</optgroup>)}
+        </select>
+      </label>
+      <div class="list">
+        <label class="find">Find a task <input class="field" type="search" id="find" autocomplete="off" /></label>
+        {useCases.map((u) => (
+          <section>
+            <h2>{u.title}</h2>
+            <ul>{u.features.map((t) => <li data-text={`${t.title} ${t.tech.join(' ')} ${u.title}`.toLowerCase()}><a data-keep href={`/phrasebook/${t.id}`} aria-current={t.id === f.id ? 'page' : undefined}>{t.title}</a></li>)}</ul>
+          </section>
+        ))}
+        <p id="nofind" class="small muted" hidden>No tasks match.</p>
+      </div>
+    </nav>
+
+    <div class="task">
+      <p class="muted">{f.useCase.title}</p>
+      <h1>{f.title}</h1>
+      <fieldset id="tools">
+        <legend class="sr">Tools</legend>
+        {clis.map((c) => <label class="chip" style={`--hue:${c.hue}`}><input type="checkbox" value={c.id} checked autocomplete="off" /><span class="dot"></span>{c.name}</label>)}
+      </fieldset>
+
+      <div class="phrases">
+        {can.map(({ cli, cell }) => (
+          <section class="entry" data-cli={cli.id} data-can style={`--hue:${cli.hue}`}>
+            <header><span class="dot"></span><h2>{cli.name}</h2><span class="small muted">{cell.docs ? 'From docs' : `Tested on ${cli.version}`}</span></header>
+            <Phrase cmd={cell.cmd!} />
+            {cell.note && <p class="muted">{cell.s === 'partial' && <strong>Partly. </strong>}{cell.note}</p>}
+          </section>
+        ))}
+      </div>
+      <p id="none" hidden>None of the tools you picked has a command for this.</p>
+
+      {cannot.length > 0 && (
+        <ul class="cannot">
+          {cannot.map(({ cli, cell }) => <li data-cli={cli.id}><Mark s={cell.s} /><span><strong>{cli.name}</strong> <span class="muted">{cell.note ?? (cell.s === 'unknown' ? 'Not checked yet.' : 'Not available.')}</span></span></li>)}
+        </ul>
+      )}
+
+      <div class="pager">
+        {prev ? <a data-keep rel="prev" href={`/phrasebook/${prev.id}`}>← {prev.title}</a> : <span></span>}
+        {next && <a data-keep rel="next" href={`/phrasebook/${next.id}`}>{next.title} →</a>}
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const all = <T extends HTMLElement>(q: string, root: ParentNode = document) => [...root.querySelectorAll<T>(q)];
+  const boxes = all<HTMLInputElement>('#tools input');
+  const picked = new URLSearchParams(location.search).get('cli');
+  if (picked !== null) boxes.forEach((b) => (b.checked = picked.split(',').includes(b.value)));
+
+  // Tool choice lives in the URL and follows you from task to task.
+  let query = '';
+  function apply() {
+    const on = boxes.filter((b) => b.checked).map((b) => b.value);
+    all('.task [data-cli]').forEach((el) => (el.hidden = !on.includes(el.dataset.cli!)));
+    document.querySelector<HTMLElement>('#none')!.hidden = all('[data-can]').some((el) => !el.hidden);
+    query = on.length === boxes.length ? '' : `?cli=${on.join(',')}`;
+    history.replaceState(null, '', location.pathname + query);
+    all<HTMLAnchorElement>('a[data-keep]').forEach((a) => (a.search = query));
+  }
+  boxes.forEach((b) => b.addEventListener('change', apply));
+  apply();
+
+  document.querySelector<HTMLSelectElement>('#pick')!.addEventListener('change', (e) => { location.href = (e.target as HTMLSelectElement).value + query; });
+
+  const list = document.querySelector<HTMLElement>('.list')!;
+  document.querySelector<HTMLInputElement>('#find')!.addEventListener('input', (e) => {
+    const words = (e.target as HTMLInputElement).value.trim().toLowerCase().split(/\s+/);
+    all('li', list).forEach((li) => (li.hidden = !words.every((w) => li.dataset.text!.includes(w))));
+    all('section', list).forEach((s) => (s.hidden = all('li', s).every((li) => li.hidden)));
+    document.querySelector<HTMLElement>('#nofind')!.hidden = all('section', list).some((s) => !s.hidden);
+  });
+  const current = list.querySelector<HTMLElement>('[aria-current]')!;
+  list.scrollTop = current.offsetTop - list.clientHeight / 2;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as Element).closest('input:not([type=checkbox]), select')) return;
+    const rel = { ArrowLeft: 'prev', ArrowRight: 'next' }[e.key];
+    if (rel) document.querySelector<HTMLAnchorElement>(`.pager [rel=${rel}]`)?.click();
+  });
+</script>
+
+<style>
+  .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 3rem; align-items: start; }
+  nav { position: sticky; top: 1rem; }
+  .list { position: relative; max-height: calc(100vh - 2rem); overflow-y: auto; padding: 0 1rem 1rem 0.25rem; }
+  .pick { display: none; }
+  .find { position: sticky; top: 0; background: var(--bg); padding-block: 0.25rem 0.75rem; display: grid; gap: 0.35rem; font-size: 0.875rem; }
+  .find input { font-size: 1rem; width: 100%; }
+  nav h2 { font-size: 0.9375rem; margin-top: 1.5rem; }
+  nav ul { list-style: none; margin: 0.35rem 0 0; padding: 0; }
+  nav a { display: block; padding: 0.3rem 0.6rem; margin-left: -0.25rem; border-radius: 0.3rem; color: var(--muted); text-decoration: none; font-size: 0.9375rem; line-height: 1.35; }
+  nav a:hover { background: var(--panel); color: var(--ink); }
+  nav a[aria-current] { background: var(--panel); color: var(--ink); font-weight: 600; }
+  fieldset { border: 0; padding: 0; margin: 1.25rem 0 2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .phrases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2rem 1.5rem; }
+  .entry { display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
+  .entry header { display: flex; align-items: baseline; gap: 0.5rem; }
+  .entry header .small { margin-left: auto; }
+  .cannot { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+  .cannot li { display: flex; gap: 0.6rem; }
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  @media (max-width: 60rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    nav { position: static; }
+    .list { display: none; }
+    .pick { display: grid; gap: 0.35rem; font-size: 0.875rem; }
+    .pick select { font-size: 1rem; width: 100%; }
+  }
+</style>

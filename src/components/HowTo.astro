@@ -1,0 +1,15 @@
+---
+import Mark from './Mark.astro';
+import Code from './Code.astro';
+import type { Cell } from '../data/features';
+import type { Cli } from '../data/clis';
+const { cli, cell } = Astro.props as { cli: Cli; cell: Cell };
+const ran = !cell.docs && (cell.cmd || cell.probe);
+const source = cell.s === 'unknown' ? '' : ran ? `Tested on ${cli.version}` : 'From docs';
+const fallback = { yes: '', partial: '', no: 'Not available.', unknown: 'Not checked yet.' }[cell.s];
+---
+<section class="howto" data-cli={cli.id}>
+  <header><Mark s={cell.s} />{cli.name}<span class="source">{source}</span></header>
+  {cell.cmd && <Code cmd={cell.cmd} />}
+  {(cell.note || fallback) && <p class="small muted">{cell.note ?? fallback}</p>}
+</section>

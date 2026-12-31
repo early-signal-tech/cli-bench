@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import HowTo from '../../components/HowTo.astro';
+import { pairs, type Cli } from '../../data/clis';
+import { allFeatures, cellFor } from '../../data/features';
+
+export function getStaticPaths() {
+  return pairs.map(([a, b]) => ({ params: { pair: `${a.id}-vs-${b.id}` }, props: { a, b } }));
+}
+const { a, b } = Astro.props as { a: Cli; b: Cli };
+const rows = allFeatures.map((f) => ({ f, x: cellFor(f, a.id), y: cellFor(f, b.id) }));
+const has = (s: string) => s === 'yes' || s === 'partial';
+const groups = [
+  { title: `Only in ${a.name}`, rows: rows.filter((r) => has(r.x.s) && r.y.s === 'no') },
+  { title: `Only in ${b.name}`, rows: rows.filter((r) => has(r.y.s) && r.x.s === 'no') },
+  { title: 'In both', rows: rows.filter((r) => has(r.x.s) && has(r.y.s)) },
+  { title: 'Not checked in one or both', rows: rows.filter((r) => r.x.s === 'unknown' || r.y.s === 'unknown') },
+].filter((g) => g.rows.length);
+const slug = (t: string) => t.toLowerCase().replace(/\s+/g, '-');
+---
+<Base title={`${a.name} CLI vs ${b.name} CLI`} description={`What ${a.command} and ${b.command} can each do, with the command for every feature side by side.`}>
+  <h1>{a.name} vs {b.name}</h1>
+  <div class="two about">
+    {[a, b].map((c) => (
+      <div>
+        <h2><a href={`/cli/${c.id}`}>{c.name}</a></h2>
+        <p>{c.blurb}</p>
+        <p class="small muted"><strong>Good for:</strong> {c.goodFor}</p>
+        <p class="small muted"><strong>Watch out:</strong> {c.watchOut}</p>
+      </div>
+    ))}
+  </div>
+  <nav>{groups.map((g) => <a href={`#${slug(g.title)}`}>{g.title} ({g.rows.length})</a>)}</nav>
+  {groups.map((g) => (
+    <section id={slug(g.title)}>
+      <h2>{g.title}</h2>
+      {g.rows.map(({ f, x, y }) => (
+        <article>
+          <h3>{f.title}</h3>
+          <div class="two"><HowTo cli={a} cell={x} /><HowTo cli={b} cell={y} /></div>
+        </article>
+      ))}
+    </section>
+  ))}
+</Base>
+<style>
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; }
+  .about { margin-top: 1.5rem; }
+  .about > div { display: grid; gap: 0.5rem; align-content: start; }
+  nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; padding-block: 0.75rem; border-block: 1px solid var(--line); }
+  section[id] { margin-top: 3rem; scroll-margin-top: 1rem; }
+  article { padding-block: 1.25rem; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.0625rem; margin-bottom: 0.75rem; }
+</style>

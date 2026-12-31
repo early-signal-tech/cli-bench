@@ -1,0 +1,166 @@
+---
+import Base from '../layouts/Base.astro';
+import Mark from '../components/Mark.astro';
+import HowTo from '../components/HowTo.astro';
+import { clis, defaultClis } from '../data/clis';
+import { useCases, technologies, cellFor } from '../data/features';
+---
+<Base title="CLI Bench: compare data CLIs" description="Compare DuckDB, Polars, DataFusion, Vortex, MotherDuck and Estuary on the command line: what each one can do, and the exact command for it.">
+  <div class="intro">
+    <h1>Compare data CLIs, command by command</h1>
+    <p class="muted">See what each tool can do, then open any row for the exact command in each one.</p>
+  </div>
+
+  <form id="filters" autocomplete="off">
+    <fieldset>
+      <legend>Tools</legend>
+      {clis.map((c) => (
+        <label class="chip" style={`--hue:${c.hue}`}>
+          <input type="checkbox" name="cli" value={c.id} checked={defaultClis.includes(c.id)} /><span class="dot"></span>{c.name}
+        </label>
+      ))}
+    </fieldset>
+    <div class="row">
+      <label>Use case
+        <select class="field" name="use"><option value="">All</option>{useCases.map((u) => <option value={u.id}>{u.title}</option>)}</select>
+      </label>
+      <label>Technology
+        <select class="field" name="tech"><option value="">All</option>{technologies.map((t) => <option>{t}</option>)}</select>
+      </label>
+      <label>Search
+        <input class="field" type="search" name="q" placeholder="pivot, S3, stdin" />
+      </label>
+      <label class="chip"><input type="checkbox" name="diff" />Only differences</label>
+      <span id="count" class="muted small" role="status"></span>
+    </div>
+  </form>
+
+  <table id="matrix">
+    <thead>
+      <tr>
+        <th scope="col">Feature</th>
+        {clis.map((c) => (
+          <th scope="col" data-cli={c.id} style={`--hue:${c.hue}`}>
+            <a href={`/cli/${c.id}`}><span class="dot"></span>{c.name}</a>
+            <span class="cmd">{c.command}</span>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    {useCases.map((u) => (
+      <tbody data-use={u.id}>
+        <tr class="group"><th colspan={clis.length + 1} scope="rowgroup">{u.title}</th></tr>
+        {u.features.map((f) => (
+          <>
+            <tr class="feature" id={f.id} data-tech={f.tech.join('|')} data-text={`${f.title} ${f.tech.join(' ')} ${u.title} ${Object.values(f.cells).map((c) => c?.cmd ?? '').join(' ')}`.toLowerCase()}>
+              <th scope="row"><button type="button" aria-expanded="false" aria-controls={`${f.id}-how`}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" /></svg>{f.title}</button></th>
+              {clis.map((c) => <td data-cli={c.id} data-s={cellFor(f, c.id).s}><Mark s={cellFor(f, c.id).s} /></td>)}
+            </tr>
+            <tr class="detail" id={`${f.id}-how`} hidden>
+              <td colspan={clis.length + 1}><div class="grid">{clis.map((c) => <HowTo cli={c} cell={cellFor(f, c.id)} />)}</div><p class="open small"><a href={`/phrasebook/${f.id}`}>Open in phrasebook</a></p></td>
+            </tr>
+          </>
+        ))}
+      </tbody>
+    ))}
+  </table>
+  <p id="empty" hidden>No features match. <button class="chip" type="button" id="reset">Clear filters</button></p>
+  <p class="legend small muted"><Mark s="yes" /> Yes <Mark s="partial" /> Partly <Mark s="no" /> No <Mark s="unknown" /> Not checked</p>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#filters')!;
+  const all = <T extends HTMLElement>(q: string, root: ParentNode = document) => [...root.querySelectorAll<T>(q)];
+  const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const boxes = all<HTMLInputElement>('[name=cli]', form);
+  const defaults = boxes.filter((b) => b.defaultChecked).map((b) => b.value).join(',');
+  const rows = all<HTMLTableRowElement>('tr.feature');
+
+  const setOpen = (row: HTMLElement, open: boolean) => {
+    row.querySelector('button')!.setAttribute('aria-expanded', String(open));
+    (row.nextElementSibling as HTMLElement).hidden = !open || row.hidden;
+  };
+
+  // The URL holds the filters, so any view can be shared.
+  const p = new URLSearchParams(location.search);
+  if (p.has('cli')) { const on = p.get('cli')!.split(','); boxes.forEach((b) => (b.checked = on.includes(b.value))); }
+  for (const n of ['use', 'tech', 'q']) if (p.has(n)) field(n).value = p.get(n)!;
+  field('diff').checked = p.has('diff');
+
+  function apply() {
+    const on = boxes.filter((b) => b.checked).map((b) => b.value);
+    const use = field('use').value, tech = field('tech').value, q = field('q').value.trim().toLowerCase(), diff = field('diff').checked;
+    all('#matrix [data-cli]').forEach((el) => (el.hidden = !on.includes(el.dataset.cli!)));
+    let shown = 0;
+    for (const row of rows) {
+      const states = new Set(all('td[data-s]', row).filter((td) => !td.hidden).map((td) => td.dataset.s));
+      row.hidden = !!(use && row.parentElement!.dataset.use !== use) || !!(tech && !row.dataset.tech!.split('|').includes(tech))
+        || !q.split(/\s+/).every((w) => row.dataset.text!.includes(w)) || (diff && states.size < 2);
+      if (!row.hidden) shown++;
+      setOpen(row, row.querySelector('button')!.getAttribute('aria-expanded') === 'true');
+    }
+    all('#matrix tbody').forEach((t) => (t.hidden = !all('tr.feature', t).some((r) => !r.hidden)));
+    document.querySelector<HTMLElement>('#empty')!.hidden = shown > 0;
+    document.querySelector<HTMLElement>('#matrix')!.hidden = shown === 0;
+    document.querySelector('#count')!.textContent = `${shown} of ${rows.length} features`;
+
+    const next = new URLSearchParams();
+    if (on.join(',') !== defaults) next.set('cli', on.join(','));
+    if (use) next.set('use', use);
+    if (tech) next.set('tech', tech);
+    if (q) next.set('q', q);
+    if (diff) next.set('diff', '1');
+    history.replaceState(null, '', `${location.pathname}${next.size ? `?${next}` : ''}${location.hash}`);
+  }
+
+  form.addEventListener('input', apply);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  document.querySelector('#reset')!.addEventListener('click', () => { form.reset(); apply(); });
+  rows.forEach((row) => row.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) return;
+    setOpen(row, row.querySelector('button')!.getAttribute('aria-expanded') !== 'true');
+  }));
+  apply();
+  const linked = location.hash && document.getElementById(location.hash.slice(1));
+  if (linked && linked.matches('tr.feature')) { setOpen(linked, true); linked.scrollIntoView(); }
+</script>
+
+<style>
+  form { display: grid; gap: 1rem; margin-block: 2rem 1.5rem; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  legend { padding: 0; margin-bottom: 0.35rem; font-size: 0.875rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: end; }
+  .row > label:not(.chip) { display: grid; gap: 0.35rem; font-size: 0.875rem; }
+  .row .field { font-size: 1rem; }
+  #count { padding-block: 0.5rem; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 0.75rem 0.5rem; text-align: center; vertical-align: bottom; box-shadow: inset 0 -2px var(--ink); font-weight: 600; }
+  thead th:first-child, tbody th { text-align: left; padding-left: 0; }
+  thead a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
+  thead a:hover { text-decoration: underline; }
+  .cmd { display: block; font: 0.8125rem var(--mono); color: var(--muted); }
+  .group th { padding-block: 2rem 0.5rem; font-size: 1.125rem; font-weight: 700; }
+  .feature { border-top: 1px solid var(--line); cursor: pointer; scroll-margin-top: 8rem; }
+  .feature:hover { background: var(--panel); }
+  .feature th { font-weight: 400; }
+  .feature button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.6rem 0.5rem 0.6rem 0.25rem; border: 0; background: none; text-align: left; cursor: pointer; }
+  .feature button svg { width: 0.75rem; height: 0.75rem; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; transition: rotate 0.12s; }
+  .feature button[aria-expanded='true'] svg { rotate: 90deg; }
+  .feature button[aria-expanded='true'] { font-weight: 600; }
+  .feature td { text-align: center; width: 9rem; padding: 0.25rem; line-height: 0; }
+  .detail > td { padding: 1.25rem; background: var(--panel); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+  .open { margin-top: 1rem; }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
+  .legend :global(.mark:not(:first-child)) { margin-left: 0.75rem; }
+  @media (max-width: 46rem) {
+    .feature td { width: auto; }
+    thead th { font-size: 0.8125rem; padding-inline: 0.2rem; }
+    thead .dot, .cmd { display: none; }
+    thead a { writing-mode: vertical-rl; rotate: 180deg; }
+    .feature td { padding-inline: 0.2rem; }
+    .detail > td { padding: 1rem 0.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .feature button svg { transition: none; } }
+</style>

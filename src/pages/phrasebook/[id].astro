@@ -1,0 +1,9 @@
+---
+import PhrasebookPage from '../../components/PhrasebookPage.astro';
+import { allFeatures } from '../../data/features';
+
+export function getStaticPaths() {
+  return allFeatures.map((f, index) => ({ params: { id: f.id }, props: { index } }));
+}
+---
+<PhrasebookPage index={Astro.props.index} />

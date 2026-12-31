@@ -1,0 +1,12 @@
+---
+import type { Status } from '../data/features';
+const { s } = Astro.props as { s: Status };
+const label = { yes: 'Yes', partial: 'Partly', no: 'No', unknown: 'Not checked' }[s];
+---
+<span class:list={['mark', s]} title={label}>
+  {s === 'yes' && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>}
+  {s === 'partial' && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>}
+  {s === 'no' && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>}
+  {s === 'unknown' && <span aria-hidden="true">?</span>}
+  <span class="sr">{label}</span>
+</span>

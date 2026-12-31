@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { clis } from '../../data/clis';
+---
+<Base title="All CLIs: CLI Bench" description="Every data CLI covered by CLI Bench.">
+  <h1>All CLIs</h1>
+  <ul>
+    {clis.map((c) => (
+      <li style={`--hue:${c.hue}`}>
+        <h2><span class="dot"></span><a href={`/cli/${c.id}`}>{c.name}</a> <code class="muted">{c.command}</code></h2>
+        <p>{c.blurb}</p>
+        <p class="small muted">{c.kind}. {c.goodFor}</p>
+      </li>
+    ))}
+  </ul>
+</Base>
+<style>
+  ul { list-style: none; margin: 1.5rem 0 0; padding: 0; max-width: 48rem; }
+  li { display: grid; gap: 0.35rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+  h2 { display: flex; align-items: center; gap: 0.5rem; }
+  h2 code { font-weight: 400; }
+</style>
