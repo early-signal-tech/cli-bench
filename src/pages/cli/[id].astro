@@ -20,6 +20,7 @@ const rivals = pairs.filter((p) => p.includes(cli));
     <p>{cli.blurb}</p>
     <p class="muted"><strong>Good for:</strong> {cli.goodFor}</p>
     <p class="muted"><strong>Watch out:</strong> {cli.watchOut}</p>
+    {cli.basis && <p class="muted"><strong>What counts:</strong> {cli.basis}</p>}
     <p><a href={cli.docs}>{cli.name} documentation</a>{!cli.install.length && ' (see here for how to install it)'}</p>
     {cli.install.map((i) => <div><p class="small muted">Install: {i.label}</p><Code cmd={i.cmd} /></div>)}
   </div>

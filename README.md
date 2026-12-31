@@ -23,6 +23,7 @@ Each cell is `yes`, `partial`, `no` or `unknown`, with a command and an optional
 
 - `yes` and `partial` commands must exit successfully, and match `expect` if it is set.
 - `no` can carry a `probe`: a command that should fail. Set `expect` when the tool accepts the command but gives the wrong result.
+- `community` shows a third-party add-on beside a `no`. It never earns a checkmark, and `verify` does not run it. DuckDB is judged out of the box: built-in features plus core extensions.
 - `docs: true` means nobody ran it. The site labels it "From docs".
 
 `npm run verify` skips tools that are not on your PATH. Commands run in a temporary copy of `fixtures/`. Checks on an Iceberg table need `iceblood`, which creates it. The script needs a network connection, and DuckDB downloads the `vortex`, `excel` and `iceberg` extensions to `~/.duckdb` if they are missing.

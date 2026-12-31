@@ -27,6 +27,7 @@ const slug = (t: string) => t.toLowerCase().replace(/\s+/g, '-');
         <p>{c.blurb}</p>
         <p class="small muted"><strong>Good for:</strong> {c.goodFor}</p>
         <p class="small muted"><strong>Watch out:</strong> {c.watchOut}</p>
+        {c.basis && <p class="small muted"><strong>What counts:</strong> {c.basis}</p>}
       </div>
     ))}
   </div>

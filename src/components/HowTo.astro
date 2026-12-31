@@ -12,4 +12,5 @@ const fallback = { yes: '', partial: '', no: 'Not available.', unknown: 'Not che
   <header><Mark s={cell.s} />{cli.name}<span class="source">{source}</span></header>
   {cell.cmd && <Code cmd={cell.cmd} />}
   {(cell.note || fallback) && <p class="small muted">{cell.note ?? fallback}</p>}
+  {cell.community && <><p class="small"><strong>With a community extension</strong></p><Code cmd={cell.community.cmd} /><p class="small muted">{cell.community.note}</p></>}
 </section>

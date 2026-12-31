@@ -11,6 +11,8 @@ export interface Cell {
   expect?: string;
   /** For "no": a command that should fail, or whose output should match `expect`. */
   probe?: string;
+  /** A third-party add-on that fills the gap. Shown beside a "no"; not run by `npm run verify`. */
+  community?: { cmd: string; note: string };
   /** Read from documentation or --help; not executed. */
   docs?: true;
 }
@@ -92,7 +94,9 @@ export const useCases: UseCase[] = [
         vortex: vxOnly, motherduck: mdLocal, flowctl: noFlow } },
       { id: 'arrow', title: 'Query an Arrow IPC file', tech: ['Arrow', 'SQL'], cells: {
         iceblood: no(undefined, `iceblood "SELECT * FROM 'sales.arrow'"`),
-        duckdb: no('No built-in reader for .arrow files. Community extensions were not checked.', `duckdb -c "SELECT * FROM 'sales.arrow'"`),
+        duckdb: { ...no('Not out of the box.', `duckdb -c "SELECT * FROM 'sales.arrow'"`), community: {
+          cmd: `duckdb -c "INSTALL nanoarrow FROM community; LOAD nanoarrow; SELECT * FROM 'sales.arrow'"`,
+          note: 'Read files written by DataFusion and PyArrow when we tried it. It failed on one written by Polars, which stores text as string views.' } },
         polars: pl(`SELECT * FROM 'sales.arrow'`), datafusion: df(`SELECT * FROM 'sales.arrow'`),
         vortex: vxOnly, motherduck: mdLocal, flowctl: noFlow } },
       { id: 'vortex-read', title: 'Query a Vortex file', tech: ['Vortex', 'SQL'], cells: {
@@ -250,7 +254,9 @@ export const useCases: UseCase[] = [
         vortex: yes('vx convert sales.parquet --strategy compact', 'Writes sales.vortex next to the source.'), motherduck: mdLocal, flowctl: noFlow } },
       { id: 'to-arrow', title: 'Write an Arrow IPC file', tech: ['Arrow'], cells: {
         iceblood: no(undefined, `iceblood "COPY (SELECT * FROM 'sales.csv') TO 'out.arrow' (FORMAT arrow)"`),
-        duckdb: no(undefined, `duckdb -c "COPY (SELECT 1 AS a) TO 'out.arrow' (FORMAT arrow)"`),
+        duckdb: { ...no('Not out of the box.', `duckdb -c "COPY (SELECT 1 AS a) TO 'out.arrow' (FORMAT arrow)"`), community: {
+          cmd: `duckdb -c "INSTALL nanoarrow FROM community; LOAD nanoarrow; COPY (SELECT * FROM 'sales.csv') TO 'out.arrow' (FORMAT arrow)"`,
+          note: 'Polars could read the file it wrote.' } },
         polars: pl(`COPY (SELECT * FROM 'sales.csv') TO 'out.arrow'`), datafusion: df(`COPY (SELECT * FROM 'sales.csv') TO 'out.arrow' STORED AS ARROW`),
         vortex: { s: 'unknown' }, motherduck: mdLocal, flowctl: noFlow } },
       { id: 'partitioned', title: 'Write one folder per value', tech: ['Parquet'], cells: {

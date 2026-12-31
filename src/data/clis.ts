@@ -14,6 +14,8 @@ export interface Cli {
   blurb: string;
   goodFor: string;
   watchOut: string;
+  /** What counts as part of the tool, when that needs saying. */
+  basis?: string;
   install: { label: string; cmd: string }[];
   docs: string;
 }
@@ -27,6 +29,7 @@ export const clis: Cli[] = [
     blurb: 'An in-process analytical database with a full SQL shell. Reads files in place, or stores tables in a single database file.',
     goodFor: 'Exploring files by hand, and jobs that need to touch many formats and databases.',
     watchOut: 'When an AI agent runs it, output switches to an agent format by default. Pass -no-agent or an output flag such as -json for stable scripts.',
+    basis: 'DuckDB is judged out of the box: what is built in, plus the core extensions its own team publishes. Community extensions do not count towards a checkmark. Where we know of one that fills a gap, it is shown with the feature.',
     install: [{ label: 'Homebrew', cmd: 'brew install duckdb' }],
     docs: 'https://duckdb.org/docs/current/clients/cli/overview',
   },

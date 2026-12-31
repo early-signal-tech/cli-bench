@@ -66,6 +66,7 @@ import { useCases, technologies, cellFor } from '../data/features';
   </table>
   <p id="empty" hidden>No features match. <button class="chip" type="button" id="reset">Clear filters</button></p>
   <p class="legend small muted"><Mark s="yes" /> Yes <Mark s="partial" /> Partly <Mark s="no" /> No <Mark s="unknown" /> Not checked</p>
+  {clis.filter((c) => c.basis).map((c) => <p class="basis small muted">{c.basis}</p>)}
 </Base>
 
 <script>
@@ -152,6 +153,7 @@ import { useCases, technologies, cellFor } from '../data/features';
   .detail > td { padding: 1.25rem; background: var(--panel); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
   .open { margin-top: 1rem; }
+  .basis { max-width: 44rem; margin-top: 0.75rem; }
   .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
   .legend :global(.mark:not(:first-child)) { margin-left: 0.75rem; }
   @media (max-width: 46rem) {
