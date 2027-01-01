@@ -105,7 +105,7 @@ export const useCases: UseCase[] = [
         polars: no(undefined, `polars -c "SELECT * FROM 'sales.vortex'"`), datafusion: no(undefined, `datafusion-cli -c "SELECT * FROM 'sales.vortex'"`),
         vortex: vx('SELECT * FROM data', 'The file is always a table called data.', 'west'), motherduck: mdLocal, flowctl: noFlow } },
       { id: 'excel', title: 'Query an Excel file', tech: ['Excel', 'SQL'], cells: {
-        iceblood: no(undefined, `iceblood "SELECT * FROM 'sales.xlsx'"`),
+        iceblood: ice(`SELECT * FROM 'sales.xlsx'`, 'New in 0.5.0.', 'west'),
         duckdb: duck(`INSTALL excel; LOAD excel; SELECT * FROM 'sales.xlsx'`, 'Uses the excel extension.', 'west'),
         polars: no(undefined, `polars -c "SELECT * FROM 'sales.xlsx'"`), datafusion: no(undefined, `datafusion-cli -c "SELECT * FROM 'sales.xlsx'"`),
         vortex: vxOnly, motherduck: mdLocal, flowctl: noFlow } },
@@ -115,7 +115,7 @@ export const useCases: UseCase[] = [
     id: 'remote', title: 'Query remote data',
     features: [
       { id: 'https', title: 'Query a file over HTTPS', tech: ['HTTP', 'CSV', 'SQL'], cells: {
-        iceblood: { s: 'partial', cmd: `iceblood "SELECT count(*) FROM 'https://example.com/sales.csv'"`, note: 'Tested on 0.4.2: works on a plain server. When the server compresses its response, as GitHub does, a CSV comes back empty with no error.', docs: true },
+        iceblood: { s: 'partial', cmd: `iceblood "SELECT count(*) FROM 'https://example.com/sales.csv'"`, note: 'Tested on 0.5.0: works on a plain server. When the server compresses its response, as GitHub does, a CSV comes back empty with no error.', docs: true },
         duckdb: duck(`SELECT count(*) FROM 'https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv'`, undefined, '244'),
         polars: pl(`SELECT count(*) FROM 'https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv'`, undefined, '244'),
         datafusion: df(`SELECT count(*) FROM 'https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv'`, undefined, '244'),
