@@ -15,7 +15,7 @@ const can = cells.filter(({ cell }) => cell.cmd && cell.s !== 'no');
 const cannot = cells.filter((c) => !can.includes(c));
 const names = can.map(({ cli }) => cli.name).join(', ');
 ---
-<Base title={`${f.title}: data CLI phrasebook`} description={`The command for “${f.title}” in ${names}.`}>
+<Base path={`/phrasebook/${f.id}`} title={`${f.title}: data CLI phrasebook`} description={`The command for “${f.title}” in ${names}.`}>
   <div class="layout">
     <nav aria-label="Tasks">
       <label class="pick">Task
